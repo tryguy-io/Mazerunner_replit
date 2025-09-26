@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maze Runner</title>
+    
+    <!-- Firebase SDK -->
+    <script type="module">
+        // Firebase configuration (replace with your actual config)
+        const firebaseConfig = {
+            // Add your Firebase configuration here
+            // This is a placeholder - developers should replace with actual Firebase config
+            apiKey: "placeholder",
+            authDomain: "placeholder",
+            databaseURL: "placeholder",
+            projectId: "placeholder",
+            storageBucket: "placeholder",
+            messagingSenderId: "placeholder",
+            appId: "placeholder"
+        };
+        
+        // Only initialize Firebase if a real config is provided
+        window.firebaseEnabled = firebaseConfig.apiKey !== "placeholder";
+        
+        if (window.firebaseEnabled) {
+            // Dynamic import of Firebase when config is available
+            import('https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js').then(({ initializeApp }) => {
+                import('https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js').then(({ getDatabase, ref, push, query, orderByChild, limitToLast, get }) => {
+                    window.firebaseApp = initializeApp(firebaseConfig);
+                    window.firebaseDB = getDatabase(window.firebaseApp);
+                    window.firebaseRef = ref;
+                    window.firebasePush = push;
+                    window.firebaseQuery = query;
+                    window.firebaseOrderByChild = orderByChild;
+                    window.firebaseLimitToLast = limitToLast;
+                    window.firebaseGet = get;
+                });
+            });
+        }
+    </script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 90vw;
+            max-height: 90vh;
+        }
+
+        .game-title {
+            color: white;
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .game-ui {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+        }
+
+        .level-info {
+            display: flex;
+            gap: 20px;
+        }
+
+        .timer {
+            color: #ffff00;
+            font-size: 1.5rem;
+        }
+
+        .timer.warning {
+            color: #ff4444;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        #gameCanvas {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            background: #222;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .menu-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+            padding: 40px;
+        }
+
+        .menu-title {
+            font-size: 3rem;
+            color: white;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.7);
+            margin-bottom: 20px;
+        }
+
+        .menu-subtitle {
+            font-size: 1.2rem;
+            color: rgba(255, 255, 255, 0.8);
+            text-align: center;
+            max-width: 500px;
+            line-height: 1.5;
+        }
+
+        .game-button {
+            padding: 15px 30px;
+            font-size: 1.3rem;
+            background: linear-gradient(45deg, #ff6b6b, #feca57);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .game-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 107, 107, 0.6);
+        }
+
+        .game-button:active {
+            transform: translateY(0);
+        }
+
+        .game-over-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            padding: 40px;
+            color: white;
+            text-align: center;
+        }
+
+        .game-over-title {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+        }
+
+        .win-title {
+            color: #4ecdc4;
+        }
+
+        .lose-title {
+            color: #ff6b6b;
+        }
+
+        .final-score {
+            font-size: 1.5rem;
+            margin: 20px 0;
+        }
+
+        .controls-info {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9rem;
+            margin-top: 20px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .difficulty-selector {
+            display: flex;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .difficulty-button {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .difficulty-button:hover,
+        .difficulty-button.selected {
+            background: rgba(255, 255, 255, 0.3);
+            border-color: white;
+        }
+
+        .leaderboard-section {
+            margin: 20px 0;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .leaderboard-title {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #4ecdc4;
+        }
+        
+        .score-input-section {
+            margin: 15px 0;
+        }
+        
+        .score-input {
+            padding: 10px 15px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 25px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 1rem;
+            text-align: center;
+            margin: 10px;
+            outline: none;
+        }
+        
+        .score-input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+        
+        .score-input:focus {
+            border-color: #4ecdc4;
+            box-shadow: 0 0 15px rgba(78, 205, 196, 0.3);
+        }
+        
+        .leaderboard-list {
+            max-height: 200px;
+            overflow-y: auto;
+            margin: 15px 0;
+        }
+        
+        .leaderboard-entry {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 15px;
+            margin: 5px 0;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            border-left: 3px solid #4ecdc4;
+        }
+        
+        .leaderboard-entry.current-score {
+            background: rgba(78, 205, 196, 0.2);
+            border-left-color: #feca57;
+        }
+        
+        .leaderboard-rank {
+            font-weight: bold;
+            color: #feca57;
+            min-width: 30px;
+        }
+        
+        .leaderboard-name {
+            flex: 1;
+            margin: 0 10px;
+            text-align: left;
+        }
+        
+        .leaderboard-score {
+            font-weight: bold;
+            color: #4ecdc4;
+        }
+        
+        .firebase-status {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.6);
+            margin: 10px 0;
+        }
+        
+        .submit-score-btn {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+            margin: 10px 5px;
+        }
+        
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        
+        @media (max-width: 768px) {
+            .game-container {
+                padding: 10px;
+            }
+            
+            .game-title {
+                font-size: 1.8rem;
+            }
+            
+            .menu-title {
+                font-size: 2rem;
+            }
+            
+            .game-ui {
+                flex-direction: column;
+                gap: 10px;
+                font-size: 1rem;
+            }
+            
+            .level-info {
+                gap: 15px;
+            }
+            
+            .leaderboard-section {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Start Menu -->
+        <div id="startMenu" class="menu-screen">
+            <h1 class="menu-title">🏃‍♂️ MAZE RUNNER</h1>
+            <p class="menu-subtitle">
+                Navigate through procedurally generated mazes! Reach the exit before time runs out. 
+                Each level gets harder with bigger mazes and less time.
+            </p>
+            
+            <div class="difficulty-selector">
+                <button class="difficulty-button selected" data-difficulty="easy">Easy</button>
+                <button class="difficulty-button" data-difficulty="medium">Medium</button>
+                <button class="difficulty-button" data-difficulty="hard">Hard</button>
+            </div>
+            
+            <button class="game-button" onclick="startGame()">START GAME</button>
+            
+            <div class="controls-info">
+                Use Arrow Keys or WASD to move • Reach the green exit before time runs out
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="gameScreen" class="hidden">
+            <h1 class="game-title">Maze Runner</h1>
+            
+            <div class="game-ui">
+                <div class="level-info">
+                    <div>Level: <span id="levelDisplay">1</span></div>
+                    <div>Score: <span id="scoreDisplay">0</span></div>
+                </div>
+                <div class="timer" id="timerDisplay">60</div>
+            </div>
+            
+            <canvas id="gameCanvas" width="600" height="600"></canvas>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameOverScreen" class="game-over-screen hidden">
+            <h1 id="gameOverTitle" class="game-over-title">Game Over</h1>
+            <div class="final-score">
+                <div>Final Level: <span id="finalLevel">1</span></div>
+                <div>Final Score: <span id="finalScore">0</span></div>
+            </div>
+            
+            <!-- Leaderboard Section -->
+            <div id="leaderboardSection" class="leaderboard-section">
+                <h3 class="leaderboard-title">🏆 High Scores</h3>
+                
+                <div id="scoreInputSection" class="score-input-section hidden">
+                    <input type="text" id="playerNameInput" class="score-input" placeholder="Enter your name" maxlength="20" />
+                    <button class="game-button submit-score-btn" onclick="submitScore()">SUBMIT SCORE</button>
+                </div>
+                
+                <div id="leaderboardList" class="leaderboard-list">
+                    <div class="firebase-status" id="firebaseStatus">Loading leaderboard...</div>
+                </div>
+            </div>
+            
+            <button class="game-button" onclick="restartGame()">PLAY AGAIN</button>
+            <button class="game-button" onclick="backToMenu()" style="background: linear-gradient(45deg, #74b9ff, #0984e3);">MAIN MENU</button>
+        </div>
+    </div>
+
+    <script>
+        // Game state variables
+        let gameState = 'menu'; // 'menu', 'playing', 'gameOver'
+        let level = 1;
+        let score = 0;
+        let timeRemaining = 60;
+        let gameTimer = null;
+        let difficulty = 'easy';
+
+        // Maze and player variables
+        let maze = [];
+        let mazeSize = 15;
+        let cellSize = 20;
+        let player = { x: 0, y: 0 };
+        let exit = { x: 0, y: 0 };
+        let canvas, ctx;
+
+        // Animation variables
+        let playerVisualX = 0;
+        let playerVisualY = 0;
+        let animationSpeed = 0.15;
+
+        // Difficulty settings
+        const difficulties = {
+            easy: { baseSize: 15, timeLimit: 60, sizeIncrease: 2, timeDecrease: 2 },
+            medium: { baseSize: 17, timeLimit: 45, sizeIncrease: 3, timeDecrease: 3 },
+            hard: { baseSize: 20, timeLimit: 30, sizeIncrease: 4, timeDecrease: 4 }
+        };
+
+        // Leaderboard variables
+        let currentPlayerName = '';
+        let highScores = [];
+        let isHighScore = false;
+        
+        // Background music variables
+        let backgroundMusic = null;
+        let musicGainNode = null;
+        let isMusicPlaying = false;
+
+        // Sound generation using Web Audio API
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(frequency, duration, type = 'square') {
+            if (audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+            oscillator.type = type;
+
+            gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+
+        function playMoveSound() {
+            playSound(220, 0.1, 'square');
+        }
+
+        function playWinSound() {
+            playSound(523, 0.2, 'sine');
+            setTimeout(() => playSound(659, 0.2, 'sine'), 200);
+            setTimeout(() => playSound(784, 0.3, 'sine'), 400);
+        }
+
+        function playLoseSound() {
+            playSound(196, 0.5, 'sawtooth');
+        }
+        
+        // Background music generation
+        function createBackgroundMusic() {
+            if (musicGainNode) {
+                musicGainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                setTimeout(() => {
+                    if (backgroundMusic) {
+                        backgroundMusic.stop();
+                        backgroundMusic = null;
+                    }
+                }, 500);
+            }
+            
+            if (audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+            
+            backgroundMusic = audioContext.createOscillator();
+            musicGainNode = audioContext.createGain();
+            
+            backgroundMusic.connect(musicGainNode);
+            musicGainNode.connect(audioContext.destination);
+            
+            // Create a simple ambient melody
+            const melody = [220, 247, 277, 330, 370, 415, 466, 523]; // A minor scale
+            let noteIndex = 0;
+            
+            backgroundMusic.type = 'sine';
+            backgroundMusic.frequency.setValueAtTime(melody[0], audioContext.currentTime);
+            
+            musicGainNode.gain.setValueAtTime(0.02, audioContext.currentTime);
+            
+            // Create a simple melody pattern
+            const changeNote = () => {
+                if (isMusicPlaying && backgroundMusic) {
+                    noteIndex = (noteIndex + 1) % melody.length;
+                    backgroundMusic.frequency.exponentialRampToValueAtTime(
+                        melody[noteIndex], 
+                        audioContext.currentTime + 0.5
+                    );
+                    setTimeout(changeNote, 1000 + Math.random() * 1000);
+                }
+            };
+            
+            backgroundMusic.start();
+            setTimeout(changeNote, 1000);
+        }
+        
+        function startBackgroundMusic() {
+            if (!isMusicPlaying) {
+                isMusicPlaying = true;
+                createBackgroundMusic();
+            }
+        }
+        
+        function stopBackgroundMusic() {
+            isMusicPlaying = false;
+            if (musicGainNode) {
+                musicGainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                setTimeout(() => {
+                    if (backgroundMusic) {
+                        backgroundMusic.stop();
+                        backgroundMusic = null;
+                    }
+                }, 500);
+            }
+        }
+        
+        // Firebase Leaderboard Functions
+        async function loadLeaderboard() {
+            const statusElement = document.getElementById('firebaseStatus');
+            const listElement = document.getElementById('leaderboardList');
+            
+            if (!window.firebaseEnabled) {
+                statusElement.textContent = 'Leaderboard unavailable (Firebase not configured)';
+                return;
+            }
+            
+            if (!window.firebaseDB) {
+                statusElement.textContent = 'Loading Firebase...';
+                // Wait for Firebase to load
+                setTimeout(loadLeaderboard, 1000);
+                return;
+            }
+            
+            try {
+                statusElement.textContent = 'Loading high scores...';
+                
+                const scoresRef = window.firebaseRef(window.firebaseDB, 'highscores');
+                const topScoresQuery = window.firebaseQuery(
+                    scoresRef,
+                    window.firebaseOrderByChild('score'),
+                    window.firebaseLimitToLast(10)
+                );
+                
+                const snapshot = await window.firebaseGet(topScoresQuery);
+                highScores = [];
+                
+                if (snapshot.exists()) {
+                    snapshot.forEach((childSnapshot) => {
+                        const data = childSnapshot.val();
+                        highScores.push({
+                            name: data.name,
+                            score: data.score,
+                            level: data.level,
+                            difficulty: data.difficulty,
+                            timestamp: data.timestamp
+                        });
+                    });
+                }
+                
+                // Sort by score descending
+                highScores.sort((a, b) => b.score - a.score);
+                
+                displayLeaderboard();
+                checkIfHighScore();
+                
+            } catch (error) {
+                console.error('Error loading leaderboard:', error);
+                statusElement.textContent = 'Error loading leaderboard';
+            }
+        }
+        
+        function displayLeaderboard() {
+            const listElement = document.getElementById('leaderboardList');
+            const statusElement = document.getElementById('firebaseStatus');
+            
+            if (highScores.length === 0) {
+                statusElement.textContent = 'No scores yet. Be the first!';
+                return;
+            }
+            
+            statusElement.textContent = '';
+            listElement.innerHTML = '';
+            
+            highScores.forEach((entry, index) => {
+                const entryDiv = document.createElement('div');
+                entryDiv.className = 'leaderboard-entry';
+                if (entry.score === score && entry.name === currentPlayerName) {
+                    entryDiv.classList.add('current-score');
+                }
+                
+                entryDiv.innerHTML = `
+                    <span class="leaderboard-rank">#${index + 1}</span>
+                    <span class="leaderboard-name">${entry.name}</span>
+                    <span class="leaderboard-score">${entry.score}</span>
+                `;
+                
+                listElement.appendChild(entryDiv);
+            });
+        }
+        
+        function checkIfHighScore() {
+            if (!window.firebaseEnabled) return;
+            
+            isHighScore = highScores.length < 10 || score > highScores[highScores.length - 1].score;
+            
+            const inputSection = document.getElementById('scoreInputSection');
+            if (isHighScore) {
+                inputSection.classList.remove('hidden');
+                document.getElementById('playerNameInput').focus();
+            } else {
+                inputSection.classList.add('hidden');
+            }
+        }
+        
+        async function submitScore() {
+            const nameInput = document.getElementById('playerNameInput');
+            const submitBtn = document.querySelector('.submit-score-btn');
+            
+            currentPlayerName = nameInput.value.trim();
+            
+            if (!currentPlayerName) {
+                alert('Please enter your name!');
+                return;
+            }
+            
+            if (!window.firebaseEnabled || !window.firebaseDB) {
+                alert('Firebase not configured for leaderboard.');
+                return;
+            }
+            
+            try {
+                submitBtn.textContent = 'SUBMITTING...';
+                submitBtn.classList.add('loading');
+                
+                const scoresRef = window.firebaseRef(window.firebaseDB, 'highscores');
+                await window.firebasePush(scoresRef, {
+                    name: currentPlayerName,
+                    score: score,
+                    level: level,
+                    difficulty: difficulty,
+                    timestamp: Date.now()
+                });
+                
+                document.getElementById('scoreInputSection').classList.add('hidden');
+                await loadLeaderboard(); // Reload to show updated scores
+                
+            } catch (error) {
+                console.error('Error submitting score:', error);
+                alert('Error submitting score. Please try again.');
+            } finally {
+                submitBtn.textContent = 'SUBMIT SCORE';
+                submitBtn.classList.remove('loading');
+            }
+        }
+
+        // Initialize the game
+        function init() {
+            canvas = document.getElementById('gameCanvas');
+            ctx = canvas.getContext('2d');
+            
+            // Set up difficulty selector
+            document.querySelectorAll('.difficulty-button').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    document.querySelectorAll('.difficulty-button').forEach(b => b.classList.remove('selected'));
+                    e.target.classList.add('selected');
+                    difficulty = e.target.dataset.difficulty;
+                });
+            });
+
+            // Set up keyboard controls
+            document.addEventListener('keydown', handleKeyPress);
+            
+            // Resize canvas for responsiveness
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+        }
+
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            const maxWidth = Math.min(600, window.innerWidth - 60);
+            const maxHeight = Math.min(600, window.innerHeight - 200);
+            const size = Math.min(maxWidth, maxHeight);
+            
+            canvas.width = size;
+            canvas.height = size;
+            canvas.style.width = size + 'px';
+            canvas.style.height = size + 'px';
+            
+            if (gameState === 'playing') {
+                calculateCellSize();
+                drawMaze();
+            }
+        }
+
+        function calculateCellSize() {
+            cellSize = Math.floor(Math.min(canvas.width, canvas.height) / mazeSize);
+        }
+
+        // Maze generation using recursive backtracking
+        function generateMaze(size) {
+            const maze = Array(size).fill().map(() => Array(size).fill({
+                top: true, right: true, bottom: true, left: true, visited: false
+            }));
+
+            const stack = [];
+            let current = { x: 0, y: 0 };
+            maze[0][0] = { ...maze[0][0], visited: true };
+
+            do {
+                const neighbors = getUnvisitedNeighbors(current, maze, size);
+                
+                if (neighbors.length > 0) {
+                    const next = neighbors[Math.floor(Math.random() * neighbors.length)];
+                    stack.push(current);
+                    
+                    removeWall(current, next, maze);
+                    maze[next.y][next.x] = { ...maze[next.y][next.x], visited: true };
+                    current = next;
+                } else if (stack.length > 0) {
+                    current = stack.pop();
+                }
+            } while (stack.length > 0);
+
+            return maze;
+        }
+
+        function getUnvisitedNeighbors(cell, maze, size) {
+            const neighbors = [];
+            const { x, y } = cell;
+
+            if (y > 0 && !maze[y - 1][x].visited) neighbors.push({ x, y: y - 1 });
+            if (x < size - 1 && !maze[y][x + 1].visited) neighbors.push({ x: x + 1, y });
+            if (y < size - 1 && !maze[y + 1][x].visited) neighbors.push({ x, y: y + 1 });
+            if (x > 0 && !maze[y][x - 1].visited) neighbors.push({ x: x - 1, y });
+
+            return neighbors;
+        }
+
+        function removeWall(current, next, maze) {
+            const dx = current.x - next.x;
+            const dy = current.y - next.y;
+
+            if (dx === 1) {
+                maze[current.y][current.x] = { ...maze[current.y][current.x], left: false };
+                maze[next.y][next.x] = { ...maze[next.y][next.x], right: false };
+            } else if (dx === -1) {
+                maze[current.y][current.x] = { ...maze[current.y][current.x], right: false };
+                maze[next.y][next.x] = { ...maze[next.y][next.x], left: false };
+            }
+
+            if (dy === 1) {
+                maze[current.y][current.x] = { ...maze[current.y][current.x], top: false };
+                maze[next.y][next.x] = { ...maze[next.y][next.x], bottom: false };
+            } else if (dy === -1) {
+                maze[current.y][current.x] = { ...maze[current.y][current.x], bottom: false };
+                maze[next.y][next.x] = { ...maze[next.y][next.x], top: false };
+            }
+        }
+
+        // Game mechanics
+        function startGame() {
+            gameState = 'playing';
+            level = 1;
+            score = 0;
+            
+            document.getElementById('startMenu').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            
+            startBackgroundMusic();
+            initLevel();
+        }
+
+        function initLevel() {
+            const diffConfig = difficulties[difficulty];
+            mazeSize = diffConfig.baseSize + (level - 1) * diffConfig.sizeIncrease;
+            timeRemaining = Math.max(10, diffConfig.timeLimit - (level - 1) * diffConfig.timeDecrease);
+            
+            maze = generateMaze(mazeSize);
+            player = { x: 0, y: 0 };
+            exit = { x: mazeSize - 1, y: mazeSize - 1 };
+            
+            playerVisualX = 0;
+            playerVisualY = 0;
+            
+            calculateCellSize();
+            updateUI();
+            drawMaze();
+            startTimer();
+        }
+
+        function startTimer() {
+            if (gameTimer) clearInterval(gameTimer);
+            
+            gameTimer = setInterval(() => {
+                timeRemaining--;
+                updateUI();
+                
+                if (timeRemaining <= 0) {
+                    endGame(false);
+                }
+            }, 1000);
+        }
+
+        function updateUI() {
+            document.getElementById('levelDisplay').textContent = level;
+            document.getElementById('scoreDisplay').textContent = score;
+            document.getElementById('timerDisplay').textContent = timeRemaining;
+            
+            const timerElement = document.getElementById('timerDisplay');
+            if (timeRemaining <= 10) {
+                timerElement.classList.add('warning');
+            } else {
+                timerElement.classList.remove('warning');
+            }
+        }
+
+        function handleKeyPress(event) {
+            if (gameState !== 'playing') return;
+
+            const key = event.key.toLowerCase();
+            let newX = player.x;
+            let newY = player.y;
+
+            switch (key) {
+                case 'arrowup':
+                case 'w':
+                    if (!maze[player.y][player.x].top) newY--;
+                    break;
+                case 'arrowdown':
+                case 's':
+                    if (!maze[player.y][player.x].bottom) newY++;
+                    break;
+                case 'arrowleft':
+                case 'a':
+                    if (!maze[player.y][player.x].left) newX--;
+                    break;
+                case 'arrowright':
+                case 'd':
+                    if (!maze[player.y][player.x].right) newX++;
+                    break;
+            }
+
+            if (newX !== player.x || newY !== player.y) {
+                if (newX >= 0 && newX < mazeSize && newY >= 0 && newY < mazeSize) {
+                    player.x = newX;
+                    player.y = newY;
+                    playMoveSound();
+                    
+                    if (player.x === exit.x && player.y === exit.y) {
+                        levelComplete();
+                    }
+                }
+            }
+        }
+
+        function levelComplete() {
+            clearInterval(gameTimer);
+            
+            // Calculate score based on time remaining and level
+            const timeBonus = timeRemaining * 10;
+            const levelBonus = level * 100;
+            score += timeBonus + levelBonus;
+            
+            playWinSound();
+            
+            level++;
+            
+            setTimeout(() => {
+                initLevel();
+            }, 1000);
+        }
+
+        function endGame(won) {
+            clearInterval(gameTimer);
+            gameState = 'gameOver';
+            
+            stopBackgroundMusic();
+            
+            if (!won) {
+                playLoseSound();
+            }
+            
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+            
+            const titleElement = document.getElementById('gameOverTitle');
+            if (won) {
+                titleElement.textContent = 'You Win!';
+                titleElement.className = 'game-over-title win-title';
+            } else {
+                titleElement.textContent = 'Game Over';
+                titleElement.className = 'game-over-title lose-title';
+            }
+            
+            document.getElementById('finalLevel').textContent = level;
+            document.getElementById('finalScore').textContent = score;
+            
+            // Load leaderboard and check for high score
+            loadLeaderboard();
+        }
+
+        function restartGame() {
+            startGame();
+            document.getElementById('gameOverScreen').classList.add('hidden');
+        }
+
+        function backToMenu() {
+            gameState = 'menu';
+            clearInterval(gameTimer);
+            stopBackgroundMusic();
+            
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('startMenu').classList.remove('hidden');
+        }
+
+        // Rendering
+        function drawMaze() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Animate player position
+            const targetX = player.x * cellSize;
+            const targetY = player.y * cellSize;
+            
+            playerVisualX += (targetX - playerVisualX) * animationSpeed;
+            playerVisualY += (targetY - playerVisualY) * animationSpeed;
+            
+            // Draw maze cells and walls
+            for (let y = 0; y < mazeSize; y++) {
+                for (let x = 0; x < mazeSize; x++) {
+                    const cell = maze[y][x];
+                    const pixelX = x * cellSize;
+                    const pixelY = y * cellSize;
+                    
+                    // Draw cell background
+                    ctx.fillStyle = '#333';
+                    ctx.fillRect(pixelX, pixelY, cellSize, cellSize);
+                    
+                    // Draw walls
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    
+                    if (cell.top) {
+                        ctx.moveTo(pixelX, pixelY);
+                        ctx.lineTo(pixelX + cellSize, pixelY);
+                    }
+                    if (cell.right) {
+                        ctx.moveTo(pixelX + cellSize, pixelY);
+                        ctx.lineTo(pixelX + cellSize, pixelY + cellSize);
+                    }
+                    if (cell.bottom) {
+                        ctx.moveTo(pixelX + cellSize, pixelY + cellSize);
+                        ctx.lineTo(pixelX, pixelY + cellSize);
+                    }
+                    if (cell.left) {
+                        ctx.moveTo(pixelX, pixelY + cellSize);
+                        ctx.lineTo(pixelX, pixelY);
+                    }
+                    
+                    ctx.stroke();
+                }
+            }
+            
+            // Draw exit with glow effect
+            const exitX = exit.x * cellSize;
+            const exitY = exit.y * cellSize;
+            
+            ctx.shadowColor = '#00ff00';
+            ctx.shadowBlur = 20;
+            ctx.fillStyle = '#00ff00';
+            ctx.fillRect(exitX + 2, exitY + 2, cellSize - 4, cellSize - 4);
+            ctx.shadowBlur = 0;
+            
+            // Draw player with smooth animation
+            ctx.fillStyle = '#4285f4';
+            ctx.fillRect(playerVisualX + 2, playerVisualY + 2, cellSize - 4, cellSize - 4);
+            
+            // Continue animation
+            if (gameState === 'playing') {
+                requestAnimationFrame(drawMaze);
+            }
+        }
+
+        // Handle Enter key for score submission
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' && gameState === 'gameOver') {
+                const nameInput = document.getElementById('playerNameInput');
+                if (nameInput && !nameInput.classList.contains('hidden') && nameInput.value.trim()) {
+                    submitScore();
+                }
+            }
+        });
+        
+        // Initialize game when page loads
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>

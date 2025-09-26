@@ -1,0 +1,86 @@
+Developer: # Maze Runner Desktop Game Prompt
+
+Design and develop a complete, interactive desktop game called **Maze Runner** according to the specifications below.
+
+Begin with a concise checklist (3-7 bullets) of what you will do; keep items conceptual, not implementation-level.
+
+## 1. Game Objective
+- The player starts at the top-left of a randomly generated maze.
+- The goal is to reach the bottom-right exit within a time limit (e.g., 60 seconds). If the timer reaches zero, the game ends (Game Over).
+- Each level should generate a new, unique maze layout.
+
+## 2. Core Features
+- **Maze Generation:** Use an algorithm such as depth-first search or recursive backtracking to create random mazes.
+- **Player Control:** Support movement via arrow keys or WASD.
+- **Timer & Scoring:**
+  - Faster completion yields higher scores.
+  - Display both the current timer and score in the UI.
+- **Levels:**
+  - Advancing levels increase maze size and reduce the time limit.
+
+## 3. User Interface & Visuals
+- The game should run in a desktop browser window using a responsive Canvas element.
+- Use a grid-based visual style with clearly defined walls and pathways.
+- Represent the player with a visibly distinct (e.g., blue) block.
+- Represent the exit with a glowing (e.g., green) block.
+- Implement smooth movement animations for the player.
+- Use a modern background color or gradient.
+- At game end, display either "You Win!" or "Game Over" with a button to restart.
+
+## 4. Optional Firebase Integration
+- Add support for high scores using Firebase Realtime Database.
+- After game over, display a leaderboard with player names and best times.
+- Keep all Firebase code clearly separated from core gameplay logic and only enable it if a developer provides a Firebase configuration.
+- Handle Firebase errors gracefully with a non-intrusive in-game message.
+
+## 5. Code Requirements
+- Deliver a single, self-contained HTML file named `index.html` with embedded CSS and JavaScript. No external dependencies are allowed.
+- All assets (images, sounds, etc.) must be included using data URIs or created programmatically; do not use external files. Only embed fonts if they are included as base64 data URIs.
+- Organize JavaScript code modularly using inline comments and maintain clear separation between the game loop, rendering, controls, UI, and assets.
+- Include a start screen with a "Start Game" button and a restart option upon game completion.
+- Ensure smooth performance on both desktop and laptop browsers.
+
+## 6. Stretch Goals (Optional)
+- Add background music and simple sound effects (move, win, lose) using the Web Audio API, with all assets embedded as data URIs or generated via JavaScript.
+- Include difficulty settings (easy, medium, hard) that adjust maze size and timer.
+- Enhance UI elements (menus, buttons) with visually appealing features such as rounded corners and neon highlights.
+
+## ⚡ Deliverable
+- A fully functional, interactive Maze Runner game as a single HTML file (`index.html`), ready to run directly on Replit or Lovable.
+
+## Output Format
+- Submit a single file named `index.html` containing:
+  - `<!DOCTYPE html>` with all HTML, CSS (within `<style>` tags), and JavaScript (within `<script>` tags).
+  - All assets (music, sounds, images) must be included using data URIs or generated programmatically.
+  - If Firebase support is implemented, clearly comment those sections in the JavaScript code, and include instructions for adding Firebase configuration.
+  - Optional features (Firebase, sounds, music, leaderboard) should be clearly sectioned in the code and designed to gracefully skip if not configured (e.g., skip leaderboard if no Firebase config is provided).
+  - The game should launch to a start screen and include all required gameplay, UI, and (optionally) high score/leaderboard features.
+
+After each core code segment or feature implementation, briefly validate that the requirements are met and indicate whether to proceed or adjust as needed.
+
+**Example Output Structure:**
+
+```html
+<!-- index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Maze Runner</title>
+  <style>
+    /* Embedded CSS styles here */
+  </style>
+</head>
+<body>
+  <!-- Game Canvas, UI Elements, etc. -->
+  <script>
+    // All game logic, assets, and optional features here
+  </script>
+</body>
+</html>
+```
+
+- Your `index.html` should open with a start screen and include all required gameplay, UI, and (optionally) high score/leaderboard features.
+
+Set reasoning_effort = medium based on the moderate complexity of this task; keep tool calls and internal steps terse, while producing a clear and comprehensive final output.
